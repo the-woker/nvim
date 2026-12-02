@@ -11,7 +11,7 @@ require("config.autocmd")
 require("config.binds")
 
 -- Colorcheme
-vim.cmd.colorscheme("catppuccin-nvim")
+vim.cmd.colorscheme("ashen")
 
 -- Line numbers
 vim.opt.cursorline = true
