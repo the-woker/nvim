@@ -12,6 +12,7 @@ require("conform").setup({
 		markdown = { "prettier" },
 		html = { "prettier" },
 		svelte = { "prettier" },
+		toml = { "taplo" },
 		nix = { "alejandra" },
 		css = { "prettier" },
 		rust = { "rustfmt" },

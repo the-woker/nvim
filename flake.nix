@@ -38,6 +38,7 @@
           typescript-language-server
           tailwindcss-language-server
           stylua
+          taplo
           nixd
 
           # other tools

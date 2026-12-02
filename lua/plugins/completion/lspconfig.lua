@@ -60,6 +60,7 @@ vim.lsp.enable({
 	"lua_ls",
 	"ts_ls",
 	"cssls",
+	"taplo",
 	"svelte",
 	"nixd",
 	"rust_analyzer",
