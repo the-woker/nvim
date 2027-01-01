@@ -11,6 +11,17 @@ vim.api.nvim_create_autocmd("PackChanged", {
 	end,
 })
 
+vim.lsp.config("clangd", {
+	cmd = {
+		"clangd",
+		"--background-index",
+		"--clang-tidy",
+		"--header-insertion=never",
+		"--completion-style=detailed",
+		"--query-driver=" .. vim.fn.exepath("gcc"),
+	},
+})
+
 vim.pack.add({
 	{ src = "https://github.com/neovim/nvim-lspconfig", name = "lspconfig" },
 	{ src = "https://github.com/saghen/blink.cmp", name = "blink" },
@@ -59,6 +70,7 @@ vim.lsp.config("lua_ls", {
 vim.lsp.enable({
 	"lua_ls",
 	"ts_ls",
+	"clangd",
 	"cssls",
 	"taplo",
 	"svelte",

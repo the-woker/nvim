@@ -16,6 +16,7 @@ require("conform").setup({
 		nix = { "alejandra" },
 		css = { "prettier" },
 		rust = { "rustfmt" },
+		c = { "clang-format" },
 	},
 	format_on_save = true,
 	undojoin = true,

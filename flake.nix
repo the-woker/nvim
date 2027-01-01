@@ -48,6 +48,7 @@
           gnumake
           imagemagick
           luarocks
+          gdb
         ];
       in {
         # Define the default package for this system
