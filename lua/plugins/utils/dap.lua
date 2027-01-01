@@ -23,10 +23,11 @@ dap.listeners.before.event_exited.dapui_config = function()
 	dapui.close()
 end
 
+-- Use native GDB 14+ DAP support (provided by gdb in flake.nix)
 local function get_program()
 	local cwd = vim.fn.getcwd()
 
-	-- 1. Prefer local CMake/Meson debug builds in ./build/
+	-- 1. Prefer local debug builds in ./build/ (e.g., CMake -DCMAKE_BUILD_TYPE=Debug)
 	local build_dir = cwd .. "/build"
 	if vim.fn.isdirectory(build_dir) == 1 then
 		local bins = vim.fn.glob(build_dir .. "/*", false, true)
@@ -53,7 +54,34 @@ local function get_program()
 		end
 	end
 
+	-- 3. Prompt manually if multiple or zero binaries are found
 	return vim.fn.input("Path to executable: ", cwd .. "/", "file")
+end
+
+dap.adapters.gdb = function(cb, config)
+	local args = {
+		"--interpreter=dap",
+		"--eval-command",
+		"set print pretty on",
+		"--eval-command",
+		"set basenames-may-differ on",
+	}
+
+	local prog = type(config.program) == "string" and config.program or get_program()
+	if prog and vim.fn.executable(prog) == 1 then
+		local out = vim.fn.system({ "gdb", "-batch", "-ex", "info sources", prog })
+		local nix_build_dir = out:match("(/build/[^/]+%-source)")
+		if nix_build_dir then
+			table.insert(args, "--eval-command")
+			table.insert(args, "set substitute-path " .. nix_build_dir .. " " .. vim.fn.getcwd())
+		end
+	end
+
+	cb({
+		type = "executable",
+		command = "gdb",
+		args = args,
+	})
 end
 
 dap.configurations.c = {
@@ -63,10 +91,13 @@ dap.configurations.c = {
 		request = "launch",
 		program = get_program,
 		args = function()
-			local input = vim.fn.input("Args (optional): ")
+			local input = vim.fn.input("Args (leave empty for none): ")
 			return vim.split(input, " ", { trimempty = true })
 		end,
 		cwd = "${workspaceFolder}",
 		stopAtBeginningOfMainSubprogram = true,
 	},
 }
+
+-- Reuse the exact same configuration for C++
+dap.configurations.cpp = dap.configurations.c
