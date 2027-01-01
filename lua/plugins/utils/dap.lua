@@ -27,7 +27,13 @@ end
 dap.adapters.gdb = {
 	type = "executable",
 	command = "gdb",
-	args = { "--interpreter=dap", "--eval-command", "set print pretty on" },
+	args = {
+		"--interpreter=dap",
+		"--eval-command",
+		"set print pretty on",
+		"--eval-command",
+		"set substitute-path /build/source " .. vim.fn.getcwd(),
+	},
 }
 dap.configurations.c = {
 	{
