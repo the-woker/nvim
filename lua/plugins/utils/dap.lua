@@ -29,14 +29,38 @@ dap.adapters.gdb = {
 	command = "gdb",
 	args = { "--interpreter=dap", "--eval-command", "set print pretty on" },
 }
-
 dap.configurations.c = {
 	{
 		name = "Launch executable",
 		type = "gdb",
 		request = "launch",
 		program = function()
-			return vim.fn.input("Path to executable: ", vim.fn.getcwd() .. "/", "file")
+			local cwd = vim.fn.getcwd()
+			local result_bin = cwd .. "/result/bin"
+
+			-- Check if result/bin exists
+			if vim.fn.isdirectory(result_bin) == 1 then
+				local bins = vim.fn.glob(result_bin .. "/*", false, true)
+				-- Filter to only executable files
+				bins = vim.tbl_filter(function(path)
+					return vim.fn.executable(path) == 1 and vim.fn.isdirectory(path) == 0
+				end, bins)
+
+				-- Auto-select if there is exactly 1 binary
+				if #bins == 1 then
+					return bins[1]
+				-- Use vim.ui.select (Telescope dropdown via your ui-select extension) if multiple exist
+				elseif #bins > 1 then
+					return coroutine.create(function(dap_run_co)
+						vim.ui.select(bins, { prompt = "Select binary in result/bin:" }, function(choice)
+							coroutine.resume(dap_run_co, choice)
+						end)
+					end)
+				end
+			end
+
+			-- Fallback if result/bin doesn't exist or is empty
+			return vim.fn.input("Path to executable: ", cwd .. "/", "file")
 		end,
 		cwd = "${workspaceFolder}",
 		stopAtBeginningOfMainSubprogram = false,
