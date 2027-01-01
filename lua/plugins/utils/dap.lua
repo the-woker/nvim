@@ -24,12 +24,33 @@ dap.listeners.before.event_exited.dapui_config = function()
 end
 
 -- Use native GDB 14+ DAP support (provided by gdb in flake.nix)
-dap.adapters.gdb = function(cb, config)
-	local args = { "--interpreter=dap", "--eval-command", "set print pretty on" }
+local function get_program()
+	local cwd = vim.fn.getcwd()
+	local result_bin = cwd .. "/result/bin"
+	if vim.fn.isdirectory(result_bin) == 1 then
+		local bins = vim.fn.glob(result_bin .. "/*", false, true)
+		bins = vim.tbl_filter(function(path)
+			return vim.fn.executable(path) == 1 and vim.fn.isdirectory(path) == 0
+		end, bins)
+		if #bins == 1 then
+			return vim.uv.fs_realpath(bins[1]) or bins[1]
+		end
+	end
+	return vim.fn.input("Path to executable: ", cwd .. "/", "file")
+end
 
-	-- Automatically extract Nix's /build/<hash>-source path from the target binary
-	if config.program and vim.fn.executable(config.program) == 1 then
-		local out = vim.fn.system({ "gdb", "-batch", "-ex", "info sources", config.program })
+dap.adapters.gdb = function(cb, config)
+	local args = {
+		"--interpreter=dap",
+		"--eval-command",
+		"set print pretty on",
+		"--eval-command",
+		"set basenames-may-differ on",
+	}
+
+	local prog = type(config.program) == "string" and config.program or get_program()
+	if prog and vim.fn.executable(prog) == 1 then
+		local out = vim.fn.system({ "gdb", "-batch", "-ex", "info sources", prog })
 		local nix_build_dir = out:match("(/build/[^/]+%-source)")
 		if nix_build_dir then
 			table.insert(args, "--eval-command")
@@ -43,40 +64,14 @@ dap.adapters.gdb = function(cb, config)
 		args = args,
 	})
 end
+
 dap.configurations.c = {
 	{
 		name = "Launch executable",
 		type = "gdb",
 		request = "launch",
-		program = function()
-			local cwd = vim.fn.getcwd()
-			local result_bin = cwd .. "/result/bin"
-
-			-- Check if result/bin exists
-			if vim.fn.isdirectory(result_bin) == 1 then
-				local bins = vim.fn.glob(result_bin .. "/*", false, true)
-				-- Filter to only executable files
-				bins = vim.tbl_filter(function(path)
-					return vim.fn.executable(path) == 1 and vim.fn.isdirectory(path) == 0
-				end, bins)
-
-				-- Auto-select if there is exactly 1 binary
-				if #bins == 1 then
-					return bins[1]
-				-- Use vim.ui.select (Telescope dropdown via your ui-select extension) if multiple exist
-				elseif #bins > 1 then
-					return coroutine.create(function(dap_run_co)
-						vim.ui.select(bins, { prompt = "Select binary in result/bin:" }, function(choice)
-							coroutine.resume(dap_run_co, choice)
-						end)
-					end)
-				end
-			end
-
-			-- Fallback if result/bin doesn't exist or is empty
-			return vim.fn.input("Path to executable: ", cwd .. "/", "file")
-		end,
+		program = get_program,
 		cwd = "${workspaceFolder}",
-		stopAtBeginningOfMainSubprogram = false,
+		stopAtBeginningOfMainSubprogram = true,
 	},
 }
