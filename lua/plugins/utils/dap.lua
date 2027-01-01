@@ -24,17 +24,25 @@ dap.listeners.before.event_exited.dapui_config = function()
 end
 
 -- Use native GDB 14+ DAP support (provided by gdb in flake.nix)
-dap.adapters.gdb = {
-	type = "executable",
-	command = "gdb",
-	args = {
-		"--interpreter=dap",
-		"--eval-command",
-		"set print pretty on",
-		"--eval-command",
-		"set substitute-path /build/source " .. vim.fn.getcwd(),
-	},
-}
+dap.adapters.gdb = function(cb, config)
+	local args = { "--interpreter=dap", "--eval-command", "set print pretty on" }
+
+	-- Automatically extract Nix's /build/<hash>-source path from the target binary
+	if config.program and vim.fn.executable(config.program) == 1 then
+		local out = vim.fn.system({ "gdb", "-batch", "-ex", "info sources", config.program })
+		local nix_build_dir = out:match("(/build/[^/]+%-source)")
+		if nix_build_dir then
+			table.insert(args, "--eval-command")
+			table.insert(args, "set substitute-path " .. nix_build_dir .. " " .. vim.fn.getcwd())
+		end
+	end
+
+	cb({
+		type = "executable",
+		command = "gdb",
+		args = args,
+	})
+end
 dap.configurations.c = {
 	{
 		name = "Launch executable",
