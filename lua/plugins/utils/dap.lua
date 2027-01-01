@@ -1,7 +1,7 @@
 vim.pack.add({
-	{ src = "https://github.com", name = "nio" },
-	{ src = "https://github.com", name = "dap" },
-	{ src = "https://github.com", name = "dap-ui" },
+	{ src = "https://github.com/nvim-neotest/nvim-nio", name = "nio" },
+	{ src = "https://github.com/mfussenegger/nvim-dap", name = "dap" },
+	{ src = "https://github.com/rcarriga/nvim-dap-ui", name = "dap-ui" },
 })
 
 local dap = require("dap")
